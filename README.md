@@ -48,6 +48,17 @@ uv run uvicorn --app-dir src --factory app.entrypoints.http.main:create_app --ho
 
 Проверьте `http://127.0.0.1:8002/health/ready` из другого терминала. Готовность требует настроенной проверки JWT и доступа к таблицам PostgreSQL. При сбое подключения сервис отвечает `503` на проверку готовности и операции с БД. После восстановления PostgreSQL сервис снова готов без перезапуска. Valkey ускоряет идемпотентные записи.
 
+### Контейнер отдельно
+
+Возьмите `.env.example` за основу для `.env`. Укажите адреса PostgreSQL и Valkey в сети `andruha-local`. Пропишите путь к публичному ключу внутри `/run/keys` в `JWT_PUBLIC_KEYS`. Укажите абсолютный путь к локальному каталогу с этим ключом в `ANDRUHA_KEYS_DIR`.
+
+```powershell
+docker buildx bake -f compose.build.yml --load --set user-profile-service.tags=andruha/user-profile-service:local user-profile-service
+docker run --rm --network andruha-local --env-file .env -e RUN_MIGRATIONS=true --mount "type=bind,source=${env:ANDRUHA_KEYS_DIR},target=/run/keys,readonly" -p 127.0.0.1:8002:8002 andruha/user-profile-service:local
+```
+
+Контейнер применит миграции Alembic перед запуском HTTP. Используйте порт, заданный через `PORT`.
+
 ## Проверки
 
 ```powershell
