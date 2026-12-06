@@ -31,11 +31,10 @@ once per application instance. Multiple configured kids support key rotation;
 restart the application after changing the ring. Keys/URLs from token headers
 are never loaded. Claim validation uses [PyJWT](https://pyjwt.readthedocs.io/en/stable/api.html).
 
-An empty key ring leaves anonymous public reads and health routes available;
-authenticated requests return `503` until keys are configured. A configured file
-that is missing, malformed, private, non-RSA or too small fails application startup.
-Readiness retains its existing process-initialization meaning; it does not probe
-PostgreSQL or assert that JWT has been configured.
+An empty key ring supports anonymous public reads. Authenticated requests and
+`/health/ready` return `503` until keys are configured. An invalid configured key
+file fails application startup. Readiness requires a configured verifier and
+bounded reads from the profile, settings and idempotency tables in PostgreSQL.
 
 ## Routes
 
@@ -144,9 +143,9 @@ middleware. Responses retain `X-Request-Id`.
 ## Checks
 
 ```powershell
-poetry run pytest tests/unit/test_http_security.py tests/integration/test_profile_reads.py tests/integration/test_profile_endpoints.py tests/integration/test_settings_endpoints.py tests/integration/test_internal_provisioning.py tests/integration/test_http_bootstrap.py
-poetry run ruff check .
-poetry run ruff format --check .
+uv run pytest tests/unit/test_http_security.py tests/integration/test_profile_reads.py tests/integration/test_profile_endpoints.py tests/integration/test_settings_endpoints.py tests/integration/test_internal_provisioning.py tests/integration/test_http_bootstrap.py
+uv run ruff check .
+uv run ruff format --check .
 ```
 
 HTTP acceptance tests exercise real signed tokens, application handlers, and
