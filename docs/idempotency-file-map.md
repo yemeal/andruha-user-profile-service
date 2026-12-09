@@ -1,5 +1,7 @@
 # Идемпотентность: карта файлов и связей
 
+> Карта отражает этап реализации от 7 сентября 2026 года. Актуальная сборка описана в [справке PostgreSQL](postgres-infrastructure.md#composition).
+
 Карта актуализирована после рефакторинга читаемости 2026-09-07. Пути в схемах начинаются от
 `src/app/`, если не написано иначе. Стрелки показывают вызовы/зависимости;
 пунктир — передаваемые настройки. Файлы с одинаковыми именами различаются путём.
@@ -64,7 +66,7 @@ IdempotencyResultNotStoredError, без повторного handler.
 
 ```mermaid
 flowchart TB
-    DI["infrastructure/di/command_bus.py<br/>build_postgres_command_bus"]
+    DI["infrastructure/di/commands.py<br/>build_command_bus"]
     SC["Новый scope на каждый dispatch<br/>session → dependencies + UoW + durable store<br/>executor + coordinator + middleware"]
     DBU["infrastructure/database/unit_of_work.py<br/>SQLAlchemy transaction lifecycle"]
     PG["infrastructure/idempotency/postgres/durable_store.py<br/>lookup expiry + conditional UPSERT"]
@@ -125,7 +127,7 @@ SQL session не разделяется между параллельными di
 | [application/ports/idempotency/durable_store.py](../src/app/application/ports/idempotency/durable_store.py) | Чтение действующего replay и условная запись в общей транзакции. | Executor → порт ← PostgreSQL adapter. |
 | [application/ports/idempotency/result_codec.py](../src/app/application/ports/idempotency/result_codec.py) | Типизированный encode/decode результата. | Registration/execution → порт ← Pydantic codec. |
 | [application/ports/persistence/unit_of_work.py](../src/app/application/ports/persistence/unit_of_work.py) | Commit/rollback и последовательные транзакционные контексты. | Execution/executor → порт ← SQLAlchemy UoW. |
-| [infrastructure/di/command_bus.py](../src/app/infrastructure/di/command_bus.py) | build_postgres_command_bus собирает отдельную session и зависимости на dispatch. | Одна session передаётся dependencies_factory, UoW и durable store. |
+| [infrastructure/di/commands.py](../src/app/infrastructure/di/commands.py) | Актуальная реализация `build_command_bus` собирает отдельную session и зависимости на dispatch. | Одна session передаётся в зависимости, UoW и durable store. |
 | [infrastructure/database/unit_of_work.py](../src/app/infrastructure/database/unit_of_work.py) | Открывает/завершает SQL-транзакции, классифицирует известные persistence errors. | Реализует AsyncUOWProtocol; общий с handler/store session. |
 | [infrastructure/database/models/base.py](../src/app/infrastructure/database/models/base.py) | Общий SQLAlchemy DeclarativeBase. | Основа IdempotencyRecordORM; сам не выполняет операции. |
 | [infrastructure/idempotency/postgres/durable_store.py](../src/app/infrastructure/idempotency/postgres/durable_store.py) | Читает неистёкший replay; условно заменяет истёкшую запись без commit. | Реализует DurableIdempotencyStore; использует ORM и общую session. |
