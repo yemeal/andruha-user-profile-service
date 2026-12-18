@@ -58,12 +58,24 @@ Additional routes:
 | `GET /api/v1/profiles?username=...` | Optional JWT; exact, case-insensitive search with privacy |
 | `HEAD /internal/v1/profiles/{user_id}` | 200/404, empty body, no-store |
 | `PUT /internal/v1/profiles/{user_id}` | Identity service token; creates default profile and settings; 204 |
+| `POST /internal/v1/presence` | Presence service token; last known activity by `user_ids` |
+| `PUT /internal/v1/presence` | Presence service token; batches confirmed activity; 204 |
 
 The internal path must not be published by the gateway. PUT requires `X-Service-Token`
 matching `INTERNAL_API_TOKEN`; configure the same secret as Identity's
 `PROFILE_SERVICE_TOKEN`. `InternalAPISettings` lives in core/settings and is supplied
 through Dishka. Missing token configuration returns 503; absent or invalid credentials
 return 401. HEAD retains its existing private-network contract.
+
+Presence uses a separate `X-Service-Token` configured in
+`INTERNAL_API_PRESENCE_TOKEN`. The gateway authorizes dialog membership before
+reading. Both requests accept at most 100 records. Reads omit missing or
+inactive profiles and profiles without settings; an active profile can have
+`last_seen_at: null`. PUT accepts `items` with `user_id` and timezone-aware
+`last_seen_at`. A replay or an older timestamp leaves newer activity intact.
+Migration `0002` adds the nullable activity timestamp to `profiles`. Activity
+writes leave the profile version and public response fields intact.
+[Concurrent updates in PostgreSQL](https://www.postgresql.org/docs/17/transaction-iso.html#XACT-READ-COMMITTED)
 
 PUT accepts only `{"registered_at":"2026-01-01T00:00:00Z"}` with a timezone-aware
 registration timestamp. It dispatches `CreateDefaultProfileCommand` through the
