@@ -8,6 +8,7 @@ from uuid import UUID
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import Depends, Header, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import SecretStr
 
 from app.application.dispatching.context import CommandContext
 from app.core.settings import InternalAPISettings
@@ -93,12 +94,22 @@ async def require_identity_service(
     settings: FromDishka[InternalAPISettings],
     x_service_token: Annotated[str | None, Header()] = None,
 ) -> None:
-    expected = settings.token.get_secret_value() if settings.token else None
+    require_service_token(x_service_token, settings.token)
+
+
+@inject
+async def require_presence_service(
+    settings: FromDishka[InternalAPISettings],
+    x_service_token: Annotated[str | None, Header()] = None,
+) -> None:
+    require_service_token(x_service_token, settings.presence_token)
+
+
+def require_service_token(incoming: str | None, token: SecretStr | None) -> None:
+    expected = token.get_secret_value() if token else None
     if not expected:
         raise HTTPException(
             status_code=503, detail="Service authentication unavailable"
         )
-    if x_service_token is None or not compare_digest(
-        x_service_token.encode(), expected.encode()
-    ):
+    if incoming is None or not compare_digest(incoming.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Invalid or missing service token")

@@ -19,6 +19,7 @@ from app.entrypoints.http.routers import (
     profiles_router,
     settings_router,
 )
+from app.entrypoints.http.routers.presence import router as presence_router
 from app.entrypoints.http.security import AccessTokenVerifier
 from app.infrastructure.di import create_container
 
@@ -55,5 +56,6 @@ def create_app(container: AsyncContainer | None = None) -> FastAPI:
     app.include_router(profiles_router)
     app.include_router(settings_router)
     app.include_router(internal_router)
+    app.include_router(presence_router)
     setup_dishka(app_container, app)
     return app

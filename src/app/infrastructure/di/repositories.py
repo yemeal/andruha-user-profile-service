@@ -14,6 +14,9 @@ from app.application.ports.persistence.repositories.profiles import (
 from app.application.ports.persistence.repositories.settings import (
     SettingsRepositoryProtocol,
 )
+from app.application.ports.persistence.unit_of_work import AsyncUOWProtocol
+from app.application.presence import ProfilePresence
+from app.infrastructure.database.presence import PostgresPresenceStore
 from app.infrastructure.database.readers import (
     PostgresProfileReader,
     PostgresSettingsReader,
@@ -26,6 +29,12 @@ from app.infrastructure.database.repositories import (
 
 class RepositoriesProvider(Provider):
     scope = Scope.REQUEST
+
+    @dishka.provide
+    def profile_presence(
+        self, session: AsyncSession, uow: AsyncUOWProtocol
+    ) -> ProfilePresence:
+        return ProfilePresence(PostgresPresenceStore(session), uow)
 
     @dishka.provide
     def profile_repository(self, session: AsyncSession) -> ProfileRepositoryProtocol:
