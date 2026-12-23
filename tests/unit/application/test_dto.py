@@ -311,12 +311,13 @@ class TestCommandsDTO:
 
     def test_update_avatar_command(self) -> None:
         user_id = uuid.uuid4()
+        object_id = str(uuid.uuid4())
         cmd = UpdateAvatarCommand(
             user_id=user_id,
             expected_version=2,
-            avatar_key="avatars/user.png",
+            avatar_key=object_id,
         )
-        assert cmd.avatar_key == "avatars/user.png"
+        assert cmd.avatar_key == object_id
 
         cmd_delete = UpdateAvatarCommand(
             user_id=user_id,

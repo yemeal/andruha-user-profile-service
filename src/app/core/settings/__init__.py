@@ -15,6 +15,7 @@ from app.core.settings.base import (
 from app.core.settings.idempotency import IdempotencySettings
 from app.core.settings.internal_api import InternalAPISettings
 from app.core.settings.jwt import JWTSettings
+from app.core.settings.object_storage import ObjectStorageSettings
 from app.core.settings.postgres import PostgresSettings
 from app.core.settings.redis import RedisSettings
 
@@ -28,6 +29,7 @@ class Settings(BaseModel):
     idempotency: IdempotencySettings = Field(default_factory=IdempotencySettings)
     jwt: JWTSettings = Field(default_factory=JWTSettings)
     internal_api: InternalAPISettings = Field(default_factory=InternalAPISettings)
+    object_storage: ObjectStorageSettings = Field(default_factory=ObjectStorageSettings)
 
 
 @lru_cache(maxsize=1)

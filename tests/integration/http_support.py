@@ -24,10 +24,16 @@ from app.application.idempotency.middleware import IdempotencyMiddleware
 from app.application.idempotency.transactional_execution import (
     TransactionalIdempotencyExecution,
 )
+from app.application.ports.object_storage import ProfileObjectStorage
 from app.application.ports.persistence.readers.profiles import ProfileReaderProtocol
 from app.application.ports.persistence.readers.settings import SettingsReaderProtocol
+from app.application.ports.persistence.readers.share_link import (
+    ShareLinkReaderProtocol,
+    ShareLinkSnapshot,
+)
 from app.core.settings import AppSettings, InternalAPISettings, JWTSettings
 from app.domain.clock import utc_now
+from app.domain.value_objects.username import Username
 from app.entrypoints.http.di import HTTPProvider
 from app.entrypoints.http.main import create_app
 from app.infrastructure.di.commands import CommandDependencies, build_command_registry
@@ -52,6 +58,34 @@ class ProfileUow(Uow):
         await super().__aexit__(exc_type, *args)
 
 
+class ShareLinkReader:
+    def __init__(self, harness: HandlerHarness) -> None:
+        self._harness = harness
+
+    def _snapshot(self, user_id: UUID) -> ShareLinkSnapshot | None:
+        profile = self._harness.profiles._rows.get(user_id)
+        settings = self._harness.settings._rows.get(user_id)
+        if profile is None or settings is None:
+            return None
+        return ShareLinkSnapshot(
+            user_id=profile.user_id,
+            username=profile.username,
+            username_revision=profile.username_revision,
+            search_revision=settings.search_revision,
+            status=profile.status,
+            search_scope=settings.privacy.who_can_find_by_username,
+        )
+
+    async def get_by_id(self, user_id: UUID) -> ShareLinkSnapshot | None:
+        return self._snapshot(user_id)
+
+    async def get_by_username(self, username: Username) -> ShareLinkSnapshot | None:
+        for profile in self._harness.profiles._rows.values():
+            if profile.username == username:
+                return self._snapshot(profile.user_id)
+        return None
+
+
 class HTTPTestProvider(Provider):
     def __init__(self, harness, settings, internal_token="test-service-token"):
         super().__init__()
@@ -63,6 +97,10 @@ class HTTPTestProvider(Provider):
     @provide(scope=Scope.APP)
     def app_settings(self) -> AppSettings:
         return AppSettings()
+
+    @provide(scope=Scope.APP)
+    def objects(self) -> ProfileObjectStorage:
+        return self.harness.objects
 
     @provide(scope=Scope.APP)
     def jwt_settings(self) -> JWTSettings:
@@ -82,6 +120,10 @@ class HTTPTestProvider(Provider):
     def settings(self) -> SettingsReaderProtocol:
         return SettingsReader(self.harness.settings)
 
+    @provide(scope=Scope.REQUEST)
+    def share_links(self) -> ShareLinkReaderProtocol:
+        return ShareLinkReader(self.harness)
+
     @provide(scope=Scope.APP)
     def commands(self) -> CommandBusProtocol:
         @asynccontextmanager
@@ -93,7 +135,11 @@ class HTTPTestProvider(Provider):
                 )
                 coordinator = IdempotencyCoordinator(HotStore(self.state), durable)
                 yield CommandExecution(
-                    CommandDependencies(self.harness.profiles, self.harness.settings),
+                    CommandDependencies(
+                        self.harness.profiles,
+                        self.harness.settings,
+                        self.harness.objects,
+                    ),
                     uow,
                     IdempotencyMiddleware(coordinator),
                 )

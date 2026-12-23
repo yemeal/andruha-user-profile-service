@@ -3,6 +3,7 @@
 from inspect import iscoroutinefunction
 from pathlib import Path
 from typing import get_type_hints
+from uuid import UUID
 
 import pytest
 
@@ -21,7 +22,7 @@ CASES = [
     (
         "commands/profiles/update_avatar",
         UpdateAvatarCommand,
-        {"avatar_key": "avatars/new"},
+        {"avatar_key": "0194d000-0000-7000-8000-000000000003"},
     ),
     ("commands/settings/update", UpdateSettingsCommand, {"theme": "dark"}),
     ("commands/settings/reset", ResetSettingsCommand, {}),
@@ -57,6 +58,11 @@ async def test_call_contract_matches_command(harness, key, command_type, changes
         command = command_type(
             user_id=harness.user_id, expected_version=1, **({} if noop else changes)
         )
+        if isinstance(command, UpdateAvatarCommand) and command.avatar_key:
+            harness.objects.ready[UUID(command.avatar_key)] = (
+                harness.user_id,
+                "avatar",
+            )
 
     handler = harness.handler(key)
     expected = declared_result(command_type)

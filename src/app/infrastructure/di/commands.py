@@ -32,6 +32,7 @@ from app.application.idempotency.transactional_execution import (
     TransactionalIdempotencyExecution,
 )
 from app.application.ports.idempotency.hot_store import HotIdempotencyStore
+from app.application.ports.object_storage import ProfileObjectStorage
 from app.application.ports.observability.idempotency_metrics import IdempotencyMetrics
 from app.application.ports.persistence.repositories.profiles import (
     ProfileRepositoryProtocol,
@@ -56,12 +57,16 @@ from app.infrastructure.idempotency.postgres.durable_store import (
 class CommandDependencies:
     profiles: ProfileRepositoryProtocol
     settings: SettingsRepositoryProtocol
+    objects: ProfileObjectStorage | None = None
 
     @classmethod
-    def from_session(cls, session: AsyncSession) -> CommandDependencies:
+    def from_session(
+        cls, session: AsyncSession, objects: ProfileObjectStorage | None = None
+    ) -> CommandDependencies:
         return cls(
             PostgresProfileRepository(session),
             PostgresSettingsRepository(session),
+            objects,
         )
 
 
@@ -105,14 +110,14 @@ def build_command_registry(
     )
     registry.register(
         UpdateProfileCommand,
-        lambda deps: UpdateProfileHandler(deps.profiles, clock),
+        lambda deps: UpdateProfileHandler(deps.profiles, clock, deps.objects),
         result_type=ProfileDTO,
         operation="profile.update.v1",
         idempotency_policy=mut_policy,
     )
     registry.register(
         UpdateAvatarCommand,
-        lambda deps: UpdateAvatarHandler(deps.profiles, clock),
+        lambda deps: UpdateAvatarHandler(deps.profiles, clock, deps.objects),
         result_type=ProfileDTO,
         operation="profile.update_avatar.v1",
         idempotency_policy=mut_policy,
@@ -169,8 +174,11 @@ class CommandsProvider(Provider):
                 settings_repo = await request_container.get(SettingsRepositoryProtocol)
                 uow = await request_container.get(AsyncUOWProtocol)
                 coordinator = await request_container.get(IdempotencyCoordinator)
+                objects = await request_container.get(ProfileObjectStorage)
                 deps = CommandDependencies(
-                    profiles=profiles_repo, settings=settings_repo
+                    profiles=profiles_repo,
+                    settings=settings_repo,
+                    objects=objects,
                 )
                 yield CommandExecution(
                     deps,
@@ -192,6 +200,7 @@ def build_command_bus(
     provisioning_policy: IdempotencyPolicy,
     metrics: IdempotencyMetrics | None = None,
     clock: Callable[[], datetime] = utc_now,
+    objects: ProfileObjectStorage | None = None,
 ) -> CommandBus[CommandDependencies]:
     """Use existing durable execution for provisioning and caller policies for mutations.
 
@@ -208,7 +217,7 @@ def build_command_bus(
     async def scope() -> AsyncGenerator[CommandExecution[CommandDependencies]]:
         async with sessions() as session:
             uow = SqlAlchemyUnitOfWork(session)
-            dependencies = CommandDependencies.from_session(session)
+            dependencies = CommandDependencies.from_session(session, objects)
             durable_store = PostgresDurableIdempotencyStore(session, clock=clock)
             durable = TransactionalIdempotencyExecution(durable_store, uow, clock=clock)
             coordinator = IdempotencyCoordinator(

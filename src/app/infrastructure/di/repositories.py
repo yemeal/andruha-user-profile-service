@@ -8,6 +8,9 @@ from app.application.ports.persistence.readers.profiles import (
 from app.application.ports.persistence.readers.settings import (
     SettingsReaderProtocol,
 )
+from app.application.ports.persistence.readers.share_link import (
+    ShareLinkReaderProtocol,
+)
 from app.application.ports.persistence.repositories.profiles import (
     ProfileRepositoryProtocol,
 )
@@ -21,6 +24,7 @@ from app.infrastructure.database.readers import (
     PostgresProfileReader,
     PostgresSettingsReader,
 )
+from app.infrastructure.database.readers.share_link import PostgresShareLinkReader
 from app.infrastructure.database.repositories import (
     PostgresProfileRepository,
     PostgresSettingsRepository,
@@ -51,3 +55,7 @@ class RepositoriesProvider(Provider):
     @dishka.provide
     def settings_reader(self, session: AsyncSession) -> SettingsReaderProtocol:
         return PostgresSettingsReader(session)
+
+    @dishka.provide
+    def share_link_reader(self, session: AsyncSession) -> ShareLinkReaderProtocol:
+        return PostgresShareLinkReader(session)

@@ -52,6 +52,8 @@ async def patch_my_settings(
                 theme=body.theme,
                 locale=body.locale,
                 timezone=body.timezone,
+                chat_background=body.chat_background,
+                qr_background=body.qr_background,
                 who_can_see_avatar=privacy.who_can_see_avatar if privacy else None,
                 who_can_see_bio=privacy.who_can_see_bio if privacy else None,
                 who_can_find_by_username=privacy.who_can_find_by_username

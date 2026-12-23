@@ -11,6 +11,7 @@ from app.core.settings import (
     Settings,
     get_settings,
 )
+from app.core.settings.object_storage import ObjectStorageSettings
 
 
 class SettingsProvider(Provider):
@@ -43,3 +44,7 @@ class SettingsProvider(Provider):
     @dishka.provide
     def internal_api_settings(self, settings: Settings) -> InternalAPISettings:
         return settings.internal_api
+
+    @dishka.provide
+    def object_storage_settings(self, settings: Settings) -> ObjectStorageSettings:
+        return settings.object_storage

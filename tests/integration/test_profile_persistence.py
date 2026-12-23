@@ -513,18 +513,24 @@ async def test_bus_rolls_back_update_when_replay_cannot_be_saved(
 async def test_all_registered_mutations_and_noop_versions(
     profile_sessions, profile_hot_store
 ):
+    from tests.unit.application.support import MemoryObjects
+
     from app.application.commands.profiles.update_avatar.command import (
         UpdateAvatarCommand,
     )
     from app.application.commands.settings.reset.command import ResetSettingsCommand
 
     user_id = uuid4()
+    object_id = uuid4()
+    objects = MemoryObjects()
+    objects.ready[object_id] = (user_id, "avatar")
     bus = build_profile_command_bus(
         profile_sessions,
         hot_store=profile_hot_store,
         mutation_policy=IdempotencyPolicy(),
         provisioning_policy=IdempotencyPolicy(),
         clock=lambda: NOW + timedelta(seconds=1),
+        objects=objects,
     )
     await provision(profile_sessions, user_id)
 
@@ -538,13 +544,13 @@ async def test_all_registered_mutations_and_noop_versions(
 
     profile = await dispatch(
         UpdateAvatarCommand(
-            user_id=user_id, expected_version=1, avatar_key="avatars/owned"
+            user_id=user_id, expected_version=1, avatar_key=str(object_id)
         )
     )
-    assert profile.version == 2 and profile.avatar_key == "avatars/owned"
+    assert profile.version == 2 and profile.avatar_key == str(object_id)
     same = await dispatch(
         UpdateAvatarCommand(
-            user_id=user_id, expected_version=2, avatar_key="avatars/owned"
+            user_id=user_id, expected_version=2, avatar_key=str(object_id)
         )
     )
     assert same.version == 2

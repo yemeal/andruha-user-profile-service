@@ -6,6 +6,7 @@ from datetime import datetime
 from pydantic import Field
 
 from app.application.dto.base import BaseDTO
+from app.domain.value_objects.background import Background, ChatBackground
 from app.domain.value_objects.locale import Locale
 from app.domain.value_objects.privacy import PrivacySettings
 from app.domain.value_objects.theme import Theme
@@ -31,6 +32,8 @@ class SettingsDTO(BaseDTO):
     privacy: PrivacySettings = Field(
         description="Составные настройки приватности профиля",
     )
+    chat_background: ChatBackground = "auto"
+    qr_background: Background | None = None
     version: int = Field(
         description="Текущий номер версии настроек для оптимистической блокировки (OCC)",
     )

@@ -4,6 +4,7 @@ from pydantic import Field
 
 from app.application.commands.base import BaseCommand
 from app.application.dto.settings import SettingsDTO
+from app.domain.value_objects.background import Background, ChatBackground
 from app.domain.value_objects.locale import Locale
 from app.domain.value_objects.privacy import PrivacyScope
 from app.domain.value_objects.theme import Theme
@@ -46,4 +47,10 @@ class UpdateSettingsCommand(BaseCommand[SettingsDTO]):
     who_can_see_bio: PrivacyScope | None = Field(
         default=None,
         description="Кто может видеть описание/био профиля (ALL, NOBODY)",
+    )
+    chat_background: ChatBackground | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    qr_background: Background | None = Field(
+        default=None, exclude_if=lambda value: value is None
     )
