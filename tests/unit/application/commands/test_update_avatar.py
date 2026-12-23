@@ -1,3 +1,5 @@
+from uuid import UUID, uuid4
+
 import pytest
 
 from app.application.commands.profiles.update_avatar.command import UpdateAvatarCommand
@@ -8,11 +10,13 @@ from app.domain.exceptions.user_profile import (
 )
 
 
-@pytest.mark.parametrize("avatar_key", ["avatars/new", None], ids=["replace", "remove"])
+@pytest.mark.parametrize("avatar_key", [str(uuid4()), None], ids=["replace", "remove"])
 async def test_changes_avatar_without_modifying_profile_text(harness, avatar_key):
     harness.seed_profile(
         display_name="Existing", bio="Keep bio", avatar_key="avatars/old"
     )
+    if avatar_key:
+        harness.objects.ready[UUID(avatar_key)] = (harness.user_id, "avatar")
     command = UpdateAvatarCommand(
         user_id=harness.user_id, expected_version=1, avatar_key=avatar_key
     )
@@ -27,9 +31,11 @@ async def test_changes_avatar_without_modifying_profile_text(harness, avatar_key
 
 
 async def test_same_avatar_is_a_noop(harness):
-    original = harness.seed_profile(avatar_key="avatars/same", version=4)
+    object_id = uuid4()
+    original = harness.seed_profile(avatar_key=str(object_id), version=4)
+    harness.objects.ready[object_id] = (harness.user_id, "avatar")
     command = UpdateAvatarCommand(
-        user_id=harness.user_id, expected_version=4, avatar_key="avatars/same"
+        user_id=harness.user_id, expected_version=4, avatar_key=str(object_id)
     )
     handler = harness.handler("commands/profiles/update_avatar")
     result = await handler(command)
@@ -40,7 +46,7 @@ async def test_same_avatar_is_a_noop(harness):
 async def test_missing_profile_cannot_receive_an_avatar(harness):
     handler = harness.handler("commands/profiles/update_avatar")
     command = UpdateAvatarCommand(
-        user_id=harness.user_id, expected_version=1, avatar_key="avatars/new"
+        user_id=harness.user_id, expected_version=1, avatar_key=str(uuid4())
     )
     with pytest.raises(UserProfileNotFoundError):
         await handler(command)

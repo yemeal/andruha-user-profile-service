@@ -10,6 +10,10 @@ from app.application.dto.base import BaseDTO
 from app.domain.aggregates.profiles import UserProfile
 from app.domain.aggregates.settings import UserSettings
 from app.domain.policies.privacy import ProfilePrivacyPolicy
+from app.domain.value_objects.background import Banner
+from app.domain.value_objects.birthday import Birthday, BirthdayVisibility
+from app.domain.value_objects.media_crop import MediaCrop
+from app.domain.value_objects.privacy import PrivacyScope
 from app.domain.value_objects.status import UserProfileStatus
 
 
@@ -36,6 +40,18 @@ class ProfileDTO(BaseDTO):
         default=None,
         description="Ключ аватара в объектном хранилище",
     )
+    birthday: Birthday | None = None
+    birthday_visibility: BirthdayVisibility = BirthdayVisibility.PARTIAL
+    avatar_source_key: str | None = None
+    avatar_crop: MediaCrop | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    banner: Banner | None = None
+    banner_source_key: str | None = None
+    banner_crop: MediaCrop | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    banner_visibility: PrivacyScope = PrivacyScope.ALL
     status: UserProfileStatus = Field(
         description="Текущий статус жизненного цикла профиля (ACTIVE, DISABLED, BLOCKED)",
     )
@@ -79,6 +95,10 @@ class PublicProfileDTO(BaseDTO):
         default=None,
         description="Ключ аватара (скрыт, если ограничен приватностью)",
     )
+    birthday: Birthday | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    banner: Banner | None = Field(default=None, exclude_if=lambda value: value is None)
     is_verified: bool = Field(
         description="Флаг верификации профиля",
     )
@@ -109,5 +129,15 @@ class PublicProfileDTO(BaseDTO):
             display_name=str(profile.display_name),
             bio=str(profile.bio) if (profile.bio and can_bio) else None,
             avatar_key=profile.avatar_key if can_avatar else None,
+            birthday=(
+                profile.birthday.visible_to(profile.birthday_visibility)
+                if viewer_id != profile.id
+                else profile.birthday
+            )
+            if profile.birthday is not None
+            else None,
+            banner=profile.banner
+            if viewer_id == profile.id or profile.banner_visibility == PrivacyScope.ALL
+            else None,
             is_verified=profile.is_verified,
         )

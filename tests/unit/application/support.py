@@ -8,6 +8,10 @@ from uuid import UUID
 
 import pytest
 
+from app.application.ports.object_storage import (
+    ProfileMediaDownload,
+    ProfileObjectNotFoundError,
+)
 from app.domain.aggregates.profiles import UserProfile
 from app.domain.aggregates.settings import UserSettings
 from app.domain.exceptions.user_profile import (
@@ -24,6 +28,27 @@ from app.domain.value_objects.username import Username
 USER_ID = UUID("0194d000-0000-7000-8000-000000000001")
 OTHER_USER_ID = UUID("0194d000-0000-7000-8000-000000000002")
 NOW = datetime(2026, 9, 5, 12, 0, tzinfo=UTC)
+
+
+class MemoryObjects:
+    def __init__(self):
+        self.ready: dict[UUID, tuple[UUID, str]] = {}
+
+    async def require_ready(
+        self, owner_id: UUID, object_id: UUID, purpose: str
+    ) -> None:
+        if self.ready.get(object_id) != (owner_id, purpose):
+            raise ProfileObjectNotFoundError()
+
+    async def create_download(
+        self, object_id: UUID, purpose: str
+    ) -> ProfileMediaDownload:
+        if object_id not in self.ready or self.ready[object_id][1] != purpose:
+            raise ProfileObjectNotFoundError()
+        return ProfileMediaDownload(
+            url=f"https://storage.example/{object_id}",
+            expiresAt=NOW + timedelta(minutes=5),
+        )
 
 
 class MemoryRepository[EntityT: (UserProfile, UserSettings)]:
@@ -152,7 +177,10 @@ HANDLERS = {
         ("profiles", "settings"),
     ),
     "commands/profiles/update": ("UpdateProfileHandler", ("profiles", "clock")),
-    "commands/profiles/update_avatar": ("UpdateAvatarHandler", ("profiles", "clock")),
+    "commands/profiles/update_avatar": (
+        "UpdateAvatarHandler",
+        ("profiles", "clock", "objects"),
+    ),
     "commands/settings/update": ("UpdateSettingsHandler", ("settings", "clock")),
     "commands/settings/reset": ("ResetSettingsHandler", ("settings", "clock")),
     "queries/profiles/get_my": ("GetMyProfileHandler", ("profiles",)),
@@ -176,6 +204,7 @@ class HandlerHarness:
         self.other_user_id = OTHER_USER_ID
         self.now = NOW
         self.clock: Callable[[], datetime] = lambda: self.now
+        self.objects = MemoryObjects()
         self.profiles = MemoryRepository(
             UserProfile, UserProfileNotFoundError, ProfileVersionMismatchError
         )
@@ -236,5 +265,6 @@ class HandlerHarness:
             if key.startswith("queries/")
             else self.settings,
             "clock": self.clock,
+            "objects": self.objects,
         }
         return handler_type(**{name: dependencies[name] for name in dependency_names})

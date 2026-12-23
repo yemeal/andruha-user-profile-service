@@ -5,6 +5,7 @@ from typing import Any
 from pydantic import Field
 
 from app.domain.base import VersionedMutableEntity
+from app.domain.value_objects.background import Background, ChatBackground
 from app.domain.value_objects.locale import Locale
 from app.domain.value_objects.privacy import PrivacySettings
 from app.domain.value_objects.theme import Theme
@@ -40,6 +41,9 @@ class UserSettings(VersionedMutableEntity):
         default_factory=PrivacySettings.default,
         description="Составные настройки приватности профиля",
     )
+    search_revision: int = Field(default=1, ge=1, frozen=True)
+    chat_background: ChatBackground = Field(default="auto", frozen=True)
+    qr_background: Background | None = Field(default=None, frozen=True)
 
     @property
     def user_id(self) -> uuid.UUID:
@@ -67,15 +71,30 @@ class UserSettings(VersionedMutableEntity):
         locale: Locale | str | None = None,
         timezone: Timezone | str | None = None,
         privacy: PrivacySettings | dict[str, Any] | None = None,
+        chat_background: ChatBackground | None = None,
+        qr_background: Background | None = None,
         now: datetime,
     ) -> bool:
         """Обновляет настройки пользователя. Возвращает True, если было реальное изменение."""
+        next_privacy = (
+            self.privacy if privacy is None else PrivacySettings.model_validate(privacy)
+        )
         return self._apply_changes(
             now=now,
             theme=self.theme if theme is None else theme,
             locale=self.locale if locale is None else locale,
             timezone=self.timezone if timezone is None else timezone,
-            privacy=self.privacy if privacy is None else privacy,
+            privacy=next_privacy,
+            search_revision=self.version + 1
+            if next_privacy.who_can_find_by_username
+            != self.privacy.who_can_find_by_username
+            else self.search_revision,
+            chat_background=self.chat_background
+            if chat_background is None
+            else chat_background,
+            qr_background=self.qr_background
+            if qr_background is None
+            else qr_background,
         )
 
     def reset_to_defaults(self, now: datetime) -> bool:

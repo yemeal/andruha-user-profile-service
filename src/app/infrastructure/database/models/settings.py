@@ -46,6 +46,11 @@ class SettingsORM(Base):
     locale: Mapped[str] = mapped_column(String(2))
     timezone: Mapped[str] = mapped_column(Text)
     privacy: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    search_revision: Mapped[int] = mapped_column(BigInteger, server_default="1")
+    chat_background: Mapped[str] = mapped_column(String(5), server_default="auto")
+    qr_background: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
     version: Mapped[int] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
