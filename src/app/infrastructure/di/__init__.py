@@ -18,6 +18,7 @@ from app.infrastructure.di.idempotency import (
     IdempotencyAppProvider,
     IdempotencyRequestProvider,
 )
+from app.infrastructure.di.object_storage import ObjectStorageProvider
 from app.infrastructure.di.queries import QueriesProvider
 from app.infrastructure.di.repositories import RepositoriesProvider
 from app.infrastructure.di.settings import SettingsProvider
@@ -26,6 +27,7 @@ from app.infrastructure.di.settings import SettingsProvider
 def create_container(*extra_providers: Provider) -> AsyncContainer:
     return make_async_container(
         SettingsProvider(),
+        ObjectStorageProvider(),
         DatabaseAppProvider(),
         DatabaseRequestProvider(),
         IdempotencyAppProvider(),

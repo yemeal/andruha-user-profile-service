@@ -51,6 +51,8 @@ class UpdateSettingsHandler:
             locale=command.locale,
             timezone=command.timezone,
             privacy=privacy,
+            chat_background=command.chat_background,
+            qr_background=command.qr_background,
             now=self._clock(),
         )
 

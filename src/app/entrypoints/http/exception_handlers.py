@@ -14,6 +14,10 @@ from app.application.exceptions.persistence import (
     PersistenceUnavailableError,
     TransactionConflictError,
 )
+from app.application.ports.object_storage import (
+    ProfileObjectNotFoundError,
+    ProfileStorageUnavailableError,
+)
 from app.domain.exceptions import (
     InvalidBioError,
     InvalidDisplayNameError,
@@ -29,6 +33,8 @@ from app.domain.exceptions import (
 )
 from app.domain.exceptions.user_profile import UserProfileNotFoundError
 from app.domain.exceptions.user_settings import UserSettingsNotFoundError
+from app.domain.value_objects.background import InvalidBannerError
+from app.domain.value_objects.birthday import InvalidBirthdayError
 
 
 def version_conflict(_request: Request, error: Exception) -> JSONResponse:
@@ -93,6 +99,8 @@ def profile_unavailable(_request: Request, _error: Exception) -> JSONResponse:
 
 
 def register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(ProfileObjectNotFoundError, media_not_found)
+    app.add_exception_handler(ProfileStorageUnavailableError, media_unavailable)
     app.add_exception_handler(UserProfileNotFoundError, profile_not_found)
     app.add_exception_handler(UserSettingsNotFoundError, profile_unavailable)
     app.add_exception_handler(PersistenceUnavailableError, profile_unavailable)
@@ -106,6 +114,8 @@ def register_exception_handlers(app: FastAPI) -> None:
         app.add_exception_handler(error, version_conflict)
     for error in (
         InvalidDisplayNameError,
+        InvalidBirthdayError,
+        InvalidBannerError,
         InvalidBioError,
         InvalidUsernameError,
         ReservedUsernameError,
@@ -119,3 +129,19 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(UsernameAlreadyTakenError, conflict)
     app.add_exception_handler(IdempotencyConflictError, conflict)
     app.add_exception_handler(IdempotencyInProgressError, in_progress)
+
+
+def media_not_found(_request: Request, _error: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=404,
+        content={"code": "profile.media_not_found"},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+def media_unavailable(_request: Request, _error: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={"code": "profile.media_unavailable"},
+        headers={"Cache-Control": "no-store"},
+    )
