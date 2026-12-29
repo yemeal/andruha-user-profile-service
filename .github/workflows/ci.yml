@@ -18,11 +18,11 @@ concurrency:
 env:
   IMAGE_NAME: local/${{ github.event.repository.name }}:ci
   PYTHON_VERSION: "3.14"
-  UV_VERSION: latest
+  UV_VERSION: "0.12.17"
   COVERAGE_MIN: "80"
-  SEMGREP_IMAGE: semgrep/semgrep:latest
+  SEMGREP_IMAGE: semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
   SAST_BLOCKING_SEVERITY: ERROR
-  TRIVY_VERSION: latest
+  TRIVY_VERSION: v0.77.0
   IMAGE_SCAN_SEVERITY: HIGH,CRITICAL
   IMAGE_SCAN_TIMEOUT: 5m
   REPORT_RETENTION_DAYS: "7"
@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Set up Python tooling
@@ -52,7 +52,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Set up Python tooling
@@ -69,7 +69,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Set up Python tooling
@@ -86,7 +86,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Set up Python tooling
@@ -111,7 +111,7 @@ jobs:
       COVERAGE_FILE: .coverage.unit
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Set up Python tooling
@@ -124,7 +124,7 @@ jobs:
       - name: Unit tests
         run: uv run pytest tests/unit --cov=app --cov-branch --cov-report= --cov-fail-under=0
       - name: Upload coverage data
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-unit
           path: ${{ env.COVERAGE_FILE }}
@@ -161,7 +161,7 @@ jobs:
         options: --health-cmd "valkey-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Set up Python tooling
@@ -174,7 +174,7 @@ jobs:
       - name: Integration tests
         run: uv run pytest tests/integration --cov=app --cov-branch --cov-append --cov-report= --cov-fail-under=0
       - name: Upload coverage data
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-integration
           path: ${{ env.COVERAGE_FILE }}
@@ -192,7 +192,7 @@ jobs:
       - integration-tests
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Set up Python tooling
@@ -201,12 +201,12 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           uv-version: ${{ env.UV_VERSION }}
       - name: Download unit coverage
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: coverage-unit
           path: ${{ runner.temp }}/coverage
       - name: Download integration coverage
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: coverage-integration
           path: ${{ runner.temp }}/coverage
@@ -217,7 +217,7 @@ jobs:
           uv run coverage report --show-missing --fail-under="${COVERAGE_MIN}"
           uv run coverage xml
       - name: Upload coverage report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-report
           path: coverage.xml
@@ -231,7 +231,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Set up Python tooling
@@ -252,12 +252,12 @@ jobs:
       contents: read
     steps:
       - name: Checkout full history
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Scan repository history
-        uses: gitleaks/gitleaks-action@v3
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: 'false'
@@ -290,33 +290,83 @@ jobs:
       - quality-and-tests
       - dependency-audit
       - secret-scan
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+      packages: read
+    outputs:
+      digest: ${{ steps.export.outputs.digest }}
+      key: ${{ steps.export.outputs.key }}
+      origin: ${{ steps.resolve.outputs.origin }}
+      reused: ${{ steps.resolve.outputs.image }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+        with:
+          version: v0.39.1
+          driver-opts: image=moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+      - name: Freeze build inputs
+        run: |
+          set -Eeuo pipefail
+          mkdir "$RUNNER_TEMP/context"
+          git checkout-index --all --prefix="$RUNNER_TEMP/context/"
+          cd "$RUNNER_TEMP/context"
+          bash scripts/ci/bake.sh > "$RUNNER_TEMP/target.json"
+          jq -e '.target["user-profile-service"]' "$RUNNER_TEMP/target.json" |
+            python scripts/ci/runtime.py inputs > "$RUNNER_TEMP/inputs.json"
+      - name: Look for a signed runtime on protected pushes
+        id: resolve
+        if: >-
+          github.event_name == 'push' && github.ref_protected &&
+          github.repository == 'yemeal/andruha-user-profile-service' &&
+          github.workflow_ref == format('{0}/.github/workflows/ci.yml@{1}', github.repository, github.ref) &&
+          (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/prod')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          bash scripts/ci/resolve.sh
       - name: Build runtime image
+        if: steps.resolve.outputs.image == ''
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
-          source: .
-          files: compose.build.yml
+          source: ${{ runner.temp }}/context
+          files: ${{ runner.temp }}/target.json
           targets: user-profile-service
           load: true
           set: |
             user-profile-service.tags=${{ env.IMAGE_NAME }}
-            user-profile-service.cache-from=type=gha
-            user-profile-service.cache-to=type=gha,mode=max
+            user-profile-service.cache-from=type=gha,scope=profile-${{ steps.resolve.outcome == 'success' && 'trusted' || 'checks' }}
+            user-profile-service.cache-to=type=gha,mode=max,scope=profile-${{ steps.resolve.outcome == 'success' && 'trusted' || 'checks' }}
       - name: Export built image
-        run: docker image save --output "${RUNNER_TEMP}/runtime-image.tar" "${IMAGE_NAME}"
+        id: export
+        run: |
+          source scripts/ci/evidence.sh
+          docker image save --output "$RUNNER_TEMP/runtime-image.tar" "$IMAGE_NAME"
+          digest=$(platform_digest "$IMAGE_NAME")
+          key=$(jq -er .build_inputs_sha256 "$RUNNER_TEMP/inputs.json")
+          printf 'digest=%s\nkey=%s\n' "$digest" "$key" >> "$GITHUB_OUTPUT"
       - name: Upload built image
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: runtime-image
           path: ${{ runner.temp }}/runtime-image.tar
           if-no-files-found: error
           retention-days: ${{ env.BUILD_ARTIFACT_RETENTION_DAYS }}
+          overwrite: true
+      - name: Upload resolved inputs separately
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: runtime-inputs
+          path: ${{ runner.temp }}/inputs.json
+          retention-days: 30
+          if-no-files-found: error
           overwrite: true
 
   sast:
@@ -327,11 +377,11 @@ jobs:
       - build
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Checkout current security rules
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: semgrep/semgrep-rules
           path: .semgrep-rules
@@ -387,7 +437,7 @@ jobs:
             exit 1
           fi
       - name: Upload SAST report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ always() && steps.sast-scan.outcome != 'skipped' }}
         with:
           name: semgrep-sast
@@ -414,14 +464,14 @@ jobs:
       - build
     steps:
       - name: Download built image
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: runtime-image
           path: ${{ runner.temp }}/image
       - name: Load built image
         run: docker image load --input "${RUNNER_TEMP}/image/runtime-image.tar"
       - name: Set up Trivy
-        uses: aquasecurity/setup-trivy@v0.3.1
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
           version: ${{ env.TRIVY_VERSION }}
       - name: Scan runtime image and enforce fixable CVE policy
@@ -443,7 +493,7 @@ jobs:
             "${IMAGE_NAME}"
       - name: Upload image security report
         if: ${{ always() && steps.image-scan.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: trivy-image-${{ github.event.repository.name }}
           path: ${{ runner.temp }}/trivy-image.json
@@ -459,11 +509,11 @@ jobs:
       - build
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Download built image
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: runtime-image
           path: ${{ runner.temp }}/image
@@ -588,3 +638,132 @@ jobs:
         env:
           CI_RESULTS: ${{ toJSON(needs) }}
         run: jq --exit-status 'length > 0 and all(.[]; .result == "success")' <<< "${CI_RESULTS}"
+
+  publish-pilot:
+    name: Publish pilot runtime
+    if: >-
+      success() && github.event_name == 'push' && github.ref_protected &&
+      github.repository == 'yemeal/andruha-user-profile-service' &&
+      github.workflow_ref == format('{0}/.github/workflows/ci.yml@{1}', github.repository, github.ref) &&
+      (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/prod')
+    needs:
+      - ruff-check
+      - ruff-format
+      - type-check
+      - repository-checks
+      - unit-tests
+      - integration-tests
+      - quality-and-tests
+      - dependency-audit
+      - secret-scan
+      - quality-summary
+      - build
+      - sast
+      - image-scan
+      - docker
+      - docker-summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - name: Require every gate before publication
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'length == 15 and all(.[]; .result == "success")' <<< "$RESULTS"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: runtime-image
+          path: ${{ runner.temp }}/image
+      - name: Publish the checked platform manifest without rebuilding
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+          REUSED_IMAGE: ${{ needs.build.outputs.reused }}
+        run: |
+          set -Eeuo pipefail
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          bash scripts/ci/publish.sh
+
+  registry-smoke:
+    name: Registry smoke
+    needs: publish-pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Pull by digest and test the published runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PILOT_IMAGE: ${{ needs.publish-pilot.outputs.image }}
+        run: |
+          set -Eeuo pipefail
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          bash scripts/ci/registry-smoke.sh
+
+  pilot-evidence:
+    name: Attest pilot evidence
+    needs: [build, publish-pilot, registry-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: runtime-inputs
+          path: ${{ runner.temp }}
+      - name: Bind exact inputs, digest and successful attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PILOT_IMAGE: ${{ needs.publish-pilot.outputs.image }}
+          BUILD_KEY: ${{ needs.build.outputs.key }}
+          ORIGIN: ${{ needs.build.outputs.origin }}
+          REUSED: ${{ needs.build.outputs.reused }}
+        run: |
+          source scripts/ci/evidence.sh
+          require_current_push
+          check_attempt "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+          test "$(jq -er .build_inputs_sha256 "$RUNNER_TEMP/inputs.json")" = "$BUILD_KEY"
+          gh api "$api/runs/$GITHUB_RUN_ID" > "$RUNNER_TEMP/run.json"
+          jq -e --arg sha "$GITHUB_SHA" --argjson attempt "$GITHUB_RUN_ATTEMPT" \
+            '.head_sha == $sha and .run_attempt == $attempt' "$RUNNER_TEMP/run.json" >/dev/null
+          if [[ -z $REUSED ]]; then
+            ORIGIN=$(jq -c '{id, attempt:.run_attempt}' "$RUNNER_TEMP/run.json")
+          else
+            test "$REUSED" = "$PILOT_IMAGE"
+            test -n "$ORIGIN"
+          fi
+          make_document "$RUNNER_TEMP/run.json" "$ORIGIN" "$PILOT_IMAGE" \
+            "$RUNNER_TEMP/inputs.json" > "$RUNNER_TEMP/service-build.json"
+      - name: Attest the manifest including the platform digest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: ${{ runner.temp }}/service-build.json
+          create-storage-record: false
+      - name: Keep signed build metadata for 30 days
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: service-build-${{ needs.build.outputs.key }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/service-build.json
+          if-no-files-found: error
+          retention-days: 30
