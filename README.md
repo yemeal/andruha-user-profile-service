@@ -71,6 +71,8 @@ uv run pytest tests/integration -q
 
 ## Документация
 
+Порядок сборки, проверки и публикации пилотного образа описан в [руководстве по CI/CD v2](docs/ci-pilot.md).
+
 - [HTTP API профилей и настроек](src/app/entrypoints/http/README.md).
 - [PostgreSQL, миграции и интеграционные тесты](docs/postgres-infrastructure.md).
 - [Документация Andruha](https://github.com/yemeal/andruha-messenger/tree/main/docs) — общий запуск, архитектура и межсервисные контракты.
